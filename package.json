@@ -1,7 +1,7 @@
 {
   "name": "ckourse",
   "private": true,
-  "version": "1.2.1-ts.4",
+  "version": "1.2.1-ts.5",
   "type": "module",
   "scripts": {
     "dev": "vite",

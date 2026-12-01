@@ -267,6 +267,8 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(funct
   const [showSpeedMenu, setShowSpeedMenu] = useState(false);
   const [showSubtitleMenu, setShowSubtitleMenu] = useState(false);
   const [playbackSpeed, setPlaybackSpeed] = useState(defaultSpeed);
+  const [customSpeed, setCustomSpeed] = useState(String(defaultSpeed));
+  const [customSpeedError, setCustomSpeedError] = useState(false);
   const [activeSubtitleIdx, setActiveSubtitleIdx] = useState(-1);
   const [isSeeking, setIsSeeking] = useState(false);
   const [seekPreviewTime, setSeekPreviewTime] = useState<number | null>(null);
@@ -654,8 +656,19 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(funct
     videoRef.current.playbackRate = speed;
     setPlaybackSpeed(speed);
     playbackSpeedRef.current = speed;
+    setCustomSpeed(String(speed));
+    setCustomSpeedError(false);
     setShowSpeedMenu(false);
   }, []);
+
+  const applyCustomSpeed = useCallback(() => {
+    const speed = Number(customSpeed.replace(",", "."));
+    if (!Number.isFinite(speed) || speed < 0.25 || speed > 4) {
+      setCustomSpeedError(true);
+      return;
+    }
+    changeSpeed(speed);
+  }, [changeSpeed, customSpeed]);
 
   const cycleSubtitles = useCallback(() => {
     if (subtitles.length === 0) return;
@@ -1376,6 +1389,10 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(funct
             <ControlButton
               onClick={(e) => {
                 e.stopPropagation();
+                if (!showSpeedMenu) {
+                  setCustomSpeed(String(playbackSpeed));
+                  setCustomSpeedError(false);
+                }
                 setShowSpeedMenu((s) => !s);
                 setShowSubtitleMenu(false);
               }}
@@ -1413,6 +1430,40 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(funct
                     )}
                   </button>
                 ))}
+                <form
+                  className="mt-1 border-t border-white/10 pt-1.5"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    applyCustomSpeed();
+                  }}
+                >
+                  <label className="mb-1 block px-2 font-sans text-[10px] font-medium text-white/40" htmlFor="custom-playback-speed">
+                    Custom (0.25–4×)
+                  </label>
+                  <div className="flex gap-1 px-1">
+                    <input
+                      id="custom-playback-speed"
+                      aria-label="Custom playback speed"
+                      type="text"
+                      inputMode="decimal"
+                      value={customSpeed}
+                      onChange={(e) => {
+                        setCustomSpeed(e.target.value);
+                        setCustomSpeedError(false);
+                      }}
+                      className={cn(
+                        "min-w-0 flex-1 rounded border bg-white/10 px-1.5 py-1 font-mono text-xs text-white outline-none focus:border-primary",
+                        customSpeedError ? "border-red-400" : "border-white/10",
+                      )}
+                    />
+                    <button className="rounded bg-white/10 px-2 font-sans text-[10px] font-medium text-white transition-colors hover:bg-white/20" type="submit">
+                      Apply
+                    </button>
+                  </div>
+                  {customSpeedError && (
+                    <p className="px-2 pt-1 font-sans text-[10px] text-red-300">Enter a value between 0.25 and 4.</p>
+                  )}
+                </form>
               </PopupMenu>
             )}
           </div>

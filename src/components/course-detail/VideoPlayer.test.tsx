@@ -19,6 +19,14 @@ function deferred() {
 afterEach(cleanup);
 beforeEach(() => { invoke.mockReset(); vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(); });
 describe("local TS preparation", () => {
+  it("accepts a custom playback speed, including a French decimal comma", () => {
+    invoke.mockResolvedValue("/cache/ready.mp4");
+    const view = render(<MemoryRouter><VideoPlayer lesson={lesson(1)} subtitles={[]} hasNext={false} /></MemoryRouter>);
+    fireEvent.click(view.getByTitle("Playback speed"));
+    fireEvent.change(view.getByLabelText("Custom playback speed"), { target: { value: "1,35" } });
+    fireEvent.click(view.getByText("Apply"));
+    expect(view.container.querySelector("video")!.playbackRate).toBe(1.35);
+  });
   it("waits for the cache then restores position and retains timestamp controls", async () => {
     const pending = deferred(); invoke.mockReturnValue(pending.promise);
     const onTimeUpdate = vi.fn(); const ref = createRef<VideoPlayerHandle>();
